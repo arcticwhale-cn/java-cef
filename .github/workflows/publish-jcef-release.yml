@@ -1,0 +1,45 @@
+name: Publish jcef release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build jcef natives run ID whose artifacts should be published"
+        required: true
+        type: string
+      tag:
+        description: "Optional release tag (default: jcef-native-<run_id>)"
+        required: false
+        type: string
+
+jobs:
+  release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download artifacts from the build run
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          tag="${TAG:-jcef-native-${RUN_ID}}"
+          mapfile -t files < <(find artifacts -type f -name '*.zip' | sort)
+          printf 'Publishing %s with:\n%s\n' "$tag" "${files[@]}"
+          gh release create "$tag" \
+            "${files[@]}" \
+            --title "jcef natives ${RUN_ID}" \
+            --notes "Native artifacts from Actions run ${RUN_ID}." \
+            --prerelease
