@@ -226,18 +226,24 @@ if(NOT ${JNI_FOUND})
 endif()
 
 if(OS_MACOSX)
-  # OS X stores the Java binaries separately from the JNI includes/libraries.
-  # Find the Java development installation.
-  find_package(Java ${JDK_MIN_VERSION} COMPONENTS Development)
+  if(JCEF_ANT_JAVA_HOME)
+    # Cross-compiling macOS ARM64 on Intel: JNI comes from JAVA_HOME (target
+    # arch), while Ant must use a JDK that can run on the host.
+    set(JAVA_DIR "${JCEF_ANT_JAVA_HOME}")
+  else()
+    # OS X stores the Java binaries separately from the JNI includes/libraries.
+    # Find the Java development installation.
+    find_package(Java ${JDK_MIN_VERSION} COMPONENTS Development)
 
-  if(NOT ${Java_FOUND})
-    message(FATAL_ERROR ${JAVA_FATAL_ERROR})
+    if(NOT ${Java_FOUND})
+      message(FATAL_ERROR ${JAVA_FATAL_ERROR})
+    endif()
+
+    # Determine the root path for the Java installation.
+    # Remove "bin/javac" from the path.
+    get_filename_component(JAVA_DIR ${Java_JAVAC_EXECUTABLE} DIRECTORY)
+    get_filename_component(JAVA_DIR ${JAVA_DIR} DIRECTORY)
   endif()
-
-  # Determine the root path for the Java installation.
-  # Remove "bin/javac" from the path.
-  get_filename_component(JAVA_DIR ${Java_JAVAC_EXECUTABLE} DIRECTORY)
-  get_filename_component(JAVA_DIR ${JAVA_DIR} DIRECTORY)
 else()
   # Determine the root path for the Java installation.
   # Remove "include" from the path.
