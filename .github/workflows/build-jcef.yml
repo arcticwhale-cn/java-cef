@@ -11,12 +11,11 @@ on:
       - ".github/workflows/build-jcef.yml"
       - ".github/scripts/package_native.py"
 
-permissions:
-  contents: read
-
 jobs:
   build:
     name: ${{ matrix.name }}
+    permissions:
+      contents: read
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
@@ -186,3 +185,28 @@ jobs:
             echo "- target resource dir: \`${{ matrix.resource_dir }}\`"
             echo "- download: Actions run artifacts -> unzip -> copy \`Release/\` into the target dir"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Publish GitHub Release
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mapfile -t files < <(find artifacts -type f -name '*.zip' | sort)
+          printf 'Uploading:\n%s\n' "${files[@]}"
+          gh release create "jcef-native-${GITHUB_RUN_NUMBER}" \
+            "${files[@]}" \
+            --title "jcef natives ${GITHUB_RUN_NUMBER}" \
+            --notes "Automated jcef native build from ${GITHUB_SHA} on ${GITHUB_REF_NAME}." \
+            --prerelease
