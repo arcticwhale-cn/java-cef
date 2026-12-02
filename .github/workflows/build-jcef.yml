@@ -132,8 +132,10 @@ jobs:
             "https://api.adoptium.net/v3/binary/latest/17/ga/mac/aarch64/jdk/hotspot/normal/eclipse"
           mkdir -p "$RUNNER_TEMP/jdk-arm64"
           tar -xzf "$RUNNER_TEMP/jdk-arm64.tar.gz" -C "$RUNNER_TEMP/jdk-arm64"
-          jdk="$(find "$RUNNER_TEMP/jdk-arm64" -maxdepth 1 -type d -name 'jdk-*' | head -n 1)"
+          # Temurin macOS archives contain <jdk>/Contents/Home.
+          jdk="$(find "$RUNNER_TEMP/jdk-arm64" -type d -path '*/Contents/Home' | head -n 1)"
           echo "ARM64_JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "Resolved ARM64_JAVA_HOME=$jdk"
 
       - name: Cache CEF binary distribution
         uses: actions/cache@v4
