@@ -441,7 +441,8 @@ public class CefClient extends CefClientHandler
         if (browser == null) return;
 
         browser.setFocus(false);
-        Container parent = browser.getUIComponent().getParent();
+        Component browserUI = browser.getUIComponent();
+        Container parent = browserUI != null ? browserUI.getParent() : null;
         if (parent != null) {
             FocusTraversalPolicy policy = null;
             while (parent != null) {
@@ -451,8 +452,8 @@ public class CefClient extends CefClientHandler
             }
             if (policy != null) {
                 Component nextComp = next
-                        ? policy.getComponentAfter(parent, browser.getUIComponent())
-                        : policy.getComponentBefore(parent, browser.getUIComponent());
+                        ? policy.getComponentAfter(parent, browserUI)
+                        : policy.getComponentBefore(parent, browserUI);
                 if (nextComp == null) {
                     policy.getDefaultComponent(parent).requestFocus();
                 } else {

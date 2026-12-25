@@ -48,6 +48,13 @@ class CefBrowserNativePopup extends CefBrowser_N {
     }
 
     @Override
+    public void setFocus(boolean enable) {
+        // CEF owns the native top-level window and its focus. Calling SetFocus
+        // from Java while CEF is dispatching OnGotFocus re-enters CEF focus
+        // handling and crashes libcef.
+    }
+
+    @Override
     public synchronized boolean doClose() {
         // The user closes a native popup via its system menu / close button.
         // Never cancel the close from the Java side.

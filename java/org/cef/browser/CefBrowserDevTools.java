@@ -49,6 +49,13 @@ class CefBrowserDevTools extends CefBrowser_N {
     }
 
     @Override
+    public void setFocus(boolean enable) {
+        // CEF owns the native top-level window and its focus. Calling SetFocus
+        // from Java while CEF is dispatching OnGotFocus re-enters CEF focus
+        // handling and crashes libcef.
+    }
+
+    @Override
     public synchronized boolean doClose() {
         // DevTools is closed by its own system menu or cascaded by CEF when
         // the parent browser closes. Never cancel the close from Java.
